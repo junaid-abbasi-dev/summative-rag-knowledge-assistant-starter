@@ -8,14 +8,7 @@ from documents import DocumentChunk
 
 
 def get_chroma_client():
-    """
-    Create and return a persistent Chroma client.
-
-    TODO:
-    - Use Config.CHROMA_PATH as the local storage path.
-    - Return a chromadb.PersistentClient.
-    """
-    raise NotImplementedError("TODO: Create and return a persistent Chroma client.")
+    return chromadb.PersistentClient(path=Config.CHROMA_PATH)
 
 
 def get_or_create_collection():
