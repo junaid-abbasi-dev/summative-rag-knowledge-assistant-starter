@@ -31,22 +31,35 @@ def get_embedding(text: str) -> list[float]:
 
 
 def seed_vector_store(chunks: List[DocumentChunk]) -> int:
-    """
-    Add document chunks to the Chroma collection.
+    """Add document chunks to the Chroma collection and return how many were stored."""
+    if not chunks:
+        return 0
 
-    TODO:
-    - Get or create the collection.
-    - Convert each chunk into:
-        - id
-        - document text
-        - metadata with source, title, and chunk_index
-        - embedding
-    - Add or update the chunks in Chroma (recommend using collection.upsert(...) to prevent duplicating existing records).
-    - Return the number of chunks added.
+    collection = get_or_create_collection()
+    ids = []
+    documents = []
+    metadatas = []
+    embeddings = []
 
-    Keep source metadata because the frontend needs to display sources.
-    """
-    raise NotImplementedError("TODO: Seed Chroma with document chunks and metadata.")
+    for chunk in chunks:
+        ids.append(chunk.id)
+        documents.append(chunk.text)
+        metadatas.append(
+            {
+                "source": chunk.source,
+                "title": chunk.title,
+                "chunk_index": chunk.chunk_index,
+            }
+        )
+        embeddings.append(get_embedding(chunk.text))
+
+    collection.upsert(
+        ids=ids,
+        documents=documents,
+        metadatas=metadatas,
+        embeddings=embeddings,
+    )
+    return len(chunks)
 
 
 def retrieve_relevant_chunks(question: str, top_k: int | None = None) -> list[dict[str, Any]]:
