@@ -17,25 +17,17 @@ def get_or_create_collection():
 
 
 def get_embedding(text: str) -> list[float]:
-    """
-    Create an embedding for a piece of text using the local model service.
-
-    TODO:
-    - Send a POST request to the Ollama embed endpoint (https://docs.ollama.com/api/embed).
-    - Use Config.OLLAMA_BASE_URL.
-    - Use Config.EMBEDDING_MODEL.
-    - Return the embedding list from the response.
-
-    Endpoint:
-        POST {OLLAMA_BASE_URL}/api/embed
-
-    Example request body:
-        {
+    """Create an embedding for a piece of text using the local model service."""
+    response = requests.post(
+        f"{Config.OLLAMA_BASE_URL}/api/embed",
+        json={
             "model": Config.EMBEDDING_MODEL,
-            "prompt": text
-        }
-    """
-    raise NotImplementedError("TODO: Create embeddings with the configured embedding model.")
+            "input": text,
+        },
+        timeout=60,
+    )
+    response.raise_for_status()
+    return response.json()["embeddings"][0]
 
 
 def seed_vector_store(chunks: List[DocumentChunk]) -> int:
