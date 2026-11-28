@@ -63,28 +63,32 @@ def seed_vector_store(chunks: List[DocumentChunk]) -> int:
 
 
 def retrieve_relevant_chunks(question: str, top_k: int | None = None) -> list[dict[str, Any]]:
-    """
-    Retrieve relevant chunks for a user question.
+    """Return the knowledge-base chunks closest to the user's question."""
+    collection = get_or_create_collection()
+    limit = top_k if top_k is not None else Config.TOP_K
+    query_embedding = get_embedding(question)
 
-    TODO:
-    - Create an embedding for the question.
-    - Query the Chroma collection.
-    - Return a list of dictionaries with:
-        - text
-        - source
-        - title
-        - chunk_index
-        - optional distance or score
+    result = collection.query(
+        query_embeddings=[query_embedding],
+        n_results=limit,
+        include=["documents", "metadatas", "distances"],
+    )
 
-    The RAG workflow expects a list shaped like this:
+    documents = (result.get("documents") or [[]])[0]
+    metadatas = (result.get("metadatas") or [[]])[0]
+    distances = (result.get("distances") or [[]])[0]
 
-        [
+    chunks = []
+    for text, metadata, distance in zip(documents, metadatas, distances):
+        metadata = metadata or {}
+        chunks.append(
             {
-                "text": "Relevant source text...",
-                "source": "product_support.txt",
-                "title": "Product Support Guide",
-                "chunk_index": 0
+                "text": text or "",
+                "source": metadata.get("source", "unknown"),
+                "title": metadata.get("title", "Unknown Source"),
+                "chunk_index": metadata.get("chunk_index"),
+                "distance": float(distance) if distance is not None else None,
             }
-        ]
-    """
-    raise NotImplementedError("TODO: Retrieve relevant chunks for the user question.")
+        )
+
+    return chunks
