@@ -244,13 +244,13 @@ Refine your code based on what you find.
 
 #### Response: Sample Questions and Observations
 
-These three questions come from the approved documents. The relevance columns are still open because the backend RAG TODOs are not finished, so the app has not returned a live model answer yet. The notes say which file should support each answer once retrieval is working.
+These three questions were sent to `POST /api/ask` after the knowledge base was seeded.
 
 | Sample Question | Was the Answer Relevant? | Were Useful Sources Returned? | Notes |
 |---|---|---|---|
-| What should I do if I cannot log into the product dashboard? | Not run yet | Not run yet | Expected source: `product_support.txt` (Product Support Guide). A grounded answer should say to confirm the email address, ask whether the password was recently reset, and send a reset link through the approved support tool. |
-| What should employees do if they receive a suspicious email? | Not run yet | Not run yet | Expected source: `security_guidelines.txt` (Security Guidelines). A grounded answer should say not to click links or download attachments, and to report the message through the approved security process. |
-| What should a new employee complete during the first week? | Not run yet | Not run yet | Expected source: `onboarding.txt` (Employee Onboarding Guide). A grounded answer should include company email, product dashboard sign-in, team channels, security guidelines, policy acknowledgments, a manager meeting, and the product support guide. |
+| What should I do if I cannot log into the product dashboard? | Yes | Yes | The answer said to confirm the email address, ask about a recent password reset, and send a reset link through the approved support tool. Top source: `product_support.txt`. `onboarding.txt` was also returned. |
+| What should employees do if they receive a suspicious email? | Yes | Yes | The answer said not to click links or download attachments, to report the message, and to disconnect and notify security if a link was already clicked. Top source: `security_guidelines.txt`. One sentence mixed in wording from a nearby security rule. |
+| What should a new employee complete during the first week? | Yes | Yes | The answer listed company email, dashboard sign-in, team channels, security guidelines, policy acknowledgments, a manager meeting, and the product support guide. Top source: `onboarding.txt`. |
 
 ---
 
@@ -498,13 +498,13 @@ You may use these sample questions or write your own:
 4. What should a support agent do if the knowledge base does not answer a customer question?
 5. What should a new employee complete during the first week?
 
-Record your observations in the table below. Update the middle columns after you run the app locally. The notes below describe the approved document each question should retrieve.
+Recorded after running the local app against the seeded knowledge base.
 
 | Sample Question | Was the Answer Relevant? | Were Useful Sources Returned? | Notes |
 |---|---|---|---|
-| What should I do if I cannot log into the product dashboard? | Not run yet | Not run yet | Should retrieve `product_support.txt`. Confirm the customer's email, ask about a recent password reset, then send a reset link through the approved support tool. |
-| Why are source-backed answers important? | Not run yet | Not run yet | Should retrieve `workplace_faq.txt`. Sources show where an answer came from so employees can tell whether a fluent reply is actually supported. |
-| What should employees do if they receive a suspicious email? | Not run yet | Not run yet | Should retrieve `security_guidelines.txt`. Do not click links or open attachments. Report the message. If a link was already clicked, disconnect from sensitive systems and notify the security contact. |
+| What should I do if I cannot log into the product dashboard? | Yes | Yes | Retrieved `product_support.txt` first. The answer covered the email check, password reset, and approved reset link. |
+| Why are source-backed answers important? | Yes | Yes | Retrieved `workplace_faq.txt`. The answer explained that a fluent reply can still be incomplete or unsupported, and that sources help the user decide whether to trust it. |
+| What should employees do if they receive a suspicious email? | Yes | Yes | Retrieved `security_guidelines.txt` first. The answer covered not clicking links, reporting the message, and notifying security after a click. |
 
 ---
 
