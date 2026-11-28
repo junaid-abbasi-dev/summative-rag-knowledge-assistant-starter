@@ -12,15 +12,8 @@ def get_chroma_client():
 
 
 def get_or_create_collection():
-    """
-    Get or create the Chroma collection for the knowledge assistant.
-
-    TODO:
-    - Use get_chroma_client().
-    - Use Config.COLLECTION_NAME as the collection name.
-    - Return the collection.
-    """
-    raise NotImplementedError("TODO: Get or create the Chroma collection.")
+    client = get_chroma_client()
+    return client.get_or_create_collection(name=Config.COLLECTION_NAME)
 
 
 def get_embedding(text: str) -> list[float]:
