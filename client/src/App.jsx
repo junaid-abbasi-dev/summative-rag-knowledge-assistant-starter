@@ -81,11 +81,11 @@ export default function App() {
   return (
     <main className="page-shell">
       <section className="hero">
-        <p className="eyebrow">Summative Lab Starter</p>
+        <p className="eyebrow">Internal Knowledge Assistant</p>
         <h1>Local RAG-Powered Knowledge Assistant</h1>
         <p>
-          Complete the Flask backend and RAG workflow so this interface can return
-          source-backed answers from the provided knowledge base.
+          Ask about onboarding, product support, security, and workplace FAQs.
+          Answers come from the approved knowledge base and include their sources.
         </p>
         <div className="status-card">
           <span className="status-dot" />
