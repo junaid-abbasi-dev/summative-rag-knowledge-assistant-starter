@@ -149,7 +149,7 @@ In this README, replace the placeholder section below with a short description o
 
 #### Response: Problem Definition
 
-Replace this section with 3–5 sentences that define the problem your assistant helps solve.
+Employees need quick answers from a small set of approved internal documents, and they should not have to guess or search the open internet. This assistant is for people inside the company, including new employees, support agents, and other staff who need onboarding steps, product-support guidance, security expectations, or workplace FAQ answers. It should answer only from the four provided knowledge-base files. A useful answer is clear and practical, stays inside what those documents say, and includes the supporting source so the user can check the original text. Source-backed answers matter because a response can sound confident and still be incomplete, outdated, or unsupported, and employees should verify important steps before they act.
 
 ---
 
@@ -181,19 +181,31 @@ You do not need to build a new frontend from scratch. Use the provided frontend 
 
 #### Response: Design Notes
 
-Replace this section with a short outline or diagram showing how the parts of your application connect.
-
-Example:
+The provided React frontend stays in place. `client/src/App.jsx` sends the question with `POST /api/ask`. The Vite dev server proxies `/api` to Flask on port 5555.
 
 ```text
-User browser
-→ React frontend
-→ Flask /api/ask route
-→ RAG workflow
-→ Vector database retrieval
-→ Model service
-→ Answer and sources returned to frontend
+User browser (http://localhost:5173)
+→ React form in client/src/App.jsx
+→ POST /api/ask  (Vite proxy to http://localhost:5555)
+→ Flask ask_question() in server/app.py
+→ answer_question() in server/rag_service.py
+→ retrieve_relevant_chunks() in server/vector_store.py
+→ Chroma collection (seeded from server/knowledge_base/*.txt)
+→ build_prompt() combines the question with retrieved chunks
+→ Ollama generation model (POST /api/generate)
+→ JSON { answer, sources } back to the frontend
+→ Answer text and source cards rendered in App.jsx
 ```
+
+How the pieces fit:
+
+- **Question route:** `POST /api/ask` reads `question` from the JSON body, rejects a blank question, and calls `answer_question`.
+- **Knowledge base:** Plain-text files live in `server/knowledge_base/`. `documents.py` loads them and splits them into chunks that keep `title`, `source`, and `chunk_index`.
+- **Vector database:** `seed_knowledge_base.py` embeds those chunks and stores them in a local Chroma collection. `vector_store.py` creates the client, the collection, the embeddings, and the search.
+- **Retrieval and prompt:** `rag_service.py` retrieves the top matches, then `build_prompt()` tells the model to answer only from that context.
+- **Model service:** `call_generation_model()` sends the prompt to Ollama using `OLLAMA_BASE_URL`, `GENERATION_MODEL`, and `TEMPERATURE`. Embeddings use `EMBEDDING_MODEL`.
+- **Response:** The route returns `answer` plus `sources` (`title`, `source`, `chunk_index`, `excerpt`). The frontend shows the answer and the source list.
+- **Configuration:** Values come from `server/.env`, copied from `.env.example`: `OLLAMA_BASE_URL`, `GENERATION_MODEL`, `EMBEDDING_MODEL`, `CHROMA_PATH`, `COLLECTION_NAME`, `KNOWLEDGE_BASE_PATH`, `TOP_K`, `TEMPERATURE`, and `CLIENT_ORIGIN`.
 
 ---
 
@@ -232,13 +244,13 @@ Refine your code based on what you find.
 
 #### Response: Sample Questions and Observations
 
-Replace this section with at least three sample questions and a short note about the answer and sources returned.
+These three questions come from the approved documents. The relevance columns are still open because the backend RAG TODOs are not finished, so the app has not returned a live model answer yet. The notes say which file should support each answer once retrieval is working.
 
 | Sample Question | Was the Answer Relevant? | Were Useful Sources Returned? | Notes |
 |---|---|---|---|
-|  |  |  |  |
-|  |  |  |  |
-|  |  |  |  |
+| What should I do if I cannot log into the product dashboard? | Not run yet | Not run yet | Expected source: `product_support.txt` (Product Support Guide). A grounded answer should say to confirm the email address, ask whether the password was recently reset, and send a reset link through the approved support tool. |
+| What should employees do if they receive a suspicious email? | Not run yet | Not run yet | Expected source: `security_guidelines.txt` (Security Guidelines). A grounded answer should say not to click links or download attachments, and to report the message through the approved security process. |
+| What should a new employee complete during the first week? | Not run yet | Not run yet | Expected source: `onboarding.txt` (Employee Onboarding Guide). A grounded answer should include company email, product dashboard sign-in, team channels, security guidelines, policy acknowledgments, a manager meeting, and the product support guide. |
 
 ---
 
@@ -464,26 +476,13 @@ You may make small edits to the source files if allowed or instructed to by your
 
 ## RAG Workflow Description
 
-Replace this section with a short explanation of your completed RAG workflow.
+The React frontend sends the user's question to the Flask `POST /api/ask` route as JSON: `{ "question": "..." }`. `ask_question()` checks that the question is not blank, then calls `answer_question()` in `rag_service.py`.
 
-Your explanation should include:
+`answer_question()` asks `retrieve_relevant_chunks()` for the closest knowledge-base chunks. Those chunks were created earlier by `seed_knowledge_base.py`: it loads the `.txt` files, splits them in `documents.py`, embeds each chunk with the Ollama embedding model, and stores the text plus source metadata in Chroma. Retrieval embeds the user's question the same way and returns the top matches (`TOP_K`), including title, filename, chunk index, and text.
 
-- How the app receives a question
-- How the app retrieves relevant chunks
-- How the prompt is built
-- How the model service is called
-- How the answer and sources are returned
+If no chunks come back, the service returns a short message that the knowledge base does not contain enough information, with an empty source list. Otherwise `build_prompt()` places the retrieved chunks and the user's question in one prompt. The prompt tells the model to use only that context and not to invent policies or steps.
 
-Suggested format:
-
-```text
-The frontend sends the user's question to the Flask /api/ask route.
-The backend sends the question to the RAG service.
-The RAG service retrieves relevant chunks from the vector database.
-The retrieved chunks are combined with the user's question in a prompt.
-The prompt is sent to the model service.
-The backend returns the generated answer and supporting sources to the frontend.
-```
+`call_generation_model()` sends that prompt to Ollama at `{OLLAMA_BASE_URL}/api/generate` using `GENERATION_MODEL` and `TEMPERATURE`, with streaming turned off. `format_sources()` turns the retrieved chunks into source objects with a short excerpt. The route returns that JSON, and the frontend displays the answer and the sources.
 
 ---
 
@@ -499,29 +498,25 @@ You may use these sample questions or write your own:
 4. What should a support agent do if the knowledge base does not answer a customer question?
 5. What should a new employee complete during the first week?
 
-Record your observations in the table below.
+Record your observations in the table below. Update the middle columns after you run the app locally. The notes below describe the approved document each question should retrieve.
 
 | Sample Question | Was the Answer Relevant? | Were Useful Sources Returned? | Notes |
 |---|---|---|---|
-|  |  |  |  |
-|  |  |  |  |
-|  |  |  |  |
+| What should I do if I cannot log into the product dashboard? | Not run yet | Not run yet | Should retrieve `product_support.txt`. Confirm the customer's email, ask about a recent password reset, then send a reset link through the approved support tool. |
+| Why are source-backed answers important? | Not run yet | Not run yet | Should retrieve `workplace_faq.txt`. Sources show where an answer came from so employees can tell whether a fluent reply is actually supported. |
+| What should employees do if they receive a suspicious email? | Not run yet | Not run yet | Should retrieve `security_guidelines.txt`. Do not click links or open attachments. Report the message. If a link was already clicked, disconnect from sensitive systems and notify the security contact. |
 
 ---
 
 ## Known Limitations or Future Improvements
 
-Replace this section with notes after completing your project.
-
-Examples:
-
-- Improve chunking for longer documents.
-- Add clearer source display in the frontend.
-- Save chat history in a local database.
-- Add user feedback for helpful or unhelpful answers.
-- Improve prompt instructions for unsupported questions.
-- Expand the knowledge base with additional approved documents.
-- Improve error handling when the model service is unavailable.
+- The assistant only knows the four short text files in `server/knowledge_base/`. Questions outside those documents should be refused or escalated, not answered from general model knowledge.
+- Chunks are small (about 120 words with a 25-word overlap). A procedure that spans two chunks can be split, so retrieval may miss part of the steps.
+- `TOP_K` returns only a few chunks. A question that needs more than one document can miss a useful source.
+- Answers depend on Ollama running locally with `llama3.2` and `nomic-embed-text`. If that service is down, the ask route needs a clear error instead of a crash.
+- The app does not save chat history, user accounts, or feedback on whether an answer helped.
+- The knowledge base is a prototype. It does not replace human review for account-specific, legal, financial, or security decisions.
+- The vector database has to be re-seeded after document edits, or Chroma will keep the old chunks.
 
 ---
 
